@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
@@ -50,7 +51,7 @@ namespace Bitfinex.Client.Websocket.Client
         /// Stream for every wallet balance update (initial wallets info is also streamed, same as 'WalletsStream')
         /// </summary>
         public IObservable<Wallet> WalletStream => _walletSubject.AsObservable();
-        
+
 
         /// <summary>
         /// Initial info about all opened orders (streamed only on authentication)
@@ -138,14 +139,14 @@ namespace Bitfinex.Client.Websocket.Client
             _tickerSubject.OnNext(response);
         }
 
-        internal void Raise(Trade response)
-        {
-            _tradesSubject.OnNext(response);
-        }
-
         internal void Raise(Candles candles)
         {
             _candlesSubject.OnNext(candles);
+        }
+
+        internal void Raise(Trade response)
+        {
+            _tradesSubject.OnNext(response);
         }
 
         internal void Raise(Book response)

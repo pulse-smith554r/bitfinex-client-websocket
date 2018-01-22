@@ -65,6 +65,15 @@ namespace Bitfinex.Client.Websocket.Sample
                         Log.Information(
                             $"Book | channel: {book.ChanId} pair: {book.Pair}, price: {book.Price}, amount {book.Amount}, count: {book.Count}"));
 
+                    client.Streams.CandlesStream.Subscribe(candles =>
+                    {
+                        candles.CandleList.OrderBy(x => x.Mts).ToList().ForEach(x =>
+                        {
+                            Log.Information(
+                                $"Candle(Pair : {candles.Pair} TimeFrame : {candles.TimeFrame.GetStringValue()}) --> {x.Mts} High : {x.High} Low : {x.Low} Open : {x.Open} Close : {x.Close}");
+                        });
+                    });
+
                     client.Streams.AuthenticationStream.Subscribe(auth => Log.Information($"Authenticated: {auth.IsAuthenticated}"));
                     client.Streams.WalletStream
                         .Subscribe(wallet =>
@@ -72,15 +81,15 @@ namespace Bitfinex.Client.Websocket.Sample
 
                     communicator.Start().Wait();
 
-                    client.Send(new PingRequest() {Cid = 123456});
+                    client.Send(new PingRequest() { Cid = 123456 });
 
                     client.Send(new TickerSubscribeRequest("BTC/USD"));
                     client.Send(new TickerSubscribeRequest("ETH/USD"));
 
                     //client.Send(new TradesSubscribeRequest("ETH/USD"));
 
-                    //client.Send(new CandlesSubscribeRequest("BTC/USD", BitfinexTimeFrame.OneMinute));
-                    //client.Send(new CandlesSubscribeRequest("ETH/USD", BitfinexTimeFrame.OneMinute));
+                    client.Send(new CandlesSubscribeRequest("BTC/USD", BitfinexTimeFrame.OneMinute));
+                    client.Send(new CandlesSubscribeRequest("ETH/USD", BitfinexTimeFrame.OneMinute));
 
                     //client.Send(new BookSubscribeRequest("BTC/USD", BitfinexPrecision.P0, BitfinexFrequency.TwoSecDelay));
                     //client.Send(new BookSubscribeRequest("BTC/USD", BitfinexPrecision.P3, BitfinexFrequency.Realtime));
