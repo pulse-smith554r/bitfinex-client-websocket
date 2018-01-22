@@ -1,12 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
+using Bitfinex.Client.Websocket.Utils;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace Bitfinex.Client.Websocket.Responses.Candles
 {
-    public class CandlesConverter : JsonConverter
+    class CandlesConverter : JsonConverter
     {
+        public override bool CanWrite => false;
+
         public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
         {
             throw new NotImplementedException();
@@ -25,19 +28,21 @@ namespace Bitfinex.Client.Websocket.Responses.Candles
         private Candles JArrayToCandles(JArray jArray)
         {
             var candles = new Candles();
+            var candleList = new List<Candle>();
 
             if (jArray.Count==6)
             {
-                candles.CandleList.Add(JArrayToCandle(jArray));
+                candleList.Add(JArrayToCandle(jArray));
             }
             else
             {
                 foreach (var candle in jArray)
                 {
-                    candles.CandleList.Add(JArrayToCandle(candle));
+                    candleList.Add(JArrayToCandle(candle));
                 }
             }
 
+            candles.CandleList = candleList.ToArray();
             return candles;
         }
 
@@ -45,7 +50,7 @@ namespace Bitfinex.Client.Websocket.Responses.Candles
         {
             return new Candle
             {
-                Mts = Int64.Parse(jToken[0].ToString()),
+                Mts = BitfinexTime.ConvertToTime((long)jToken[0]),
                 Open = (double) jToken[1],
                 Close = (double) jToken[2],
                 High = (double) jToken[3],

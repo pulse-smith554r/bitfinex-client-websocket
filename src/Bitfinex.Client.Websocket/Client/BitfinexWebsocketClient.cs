@@ -6,8 +6,10 @@ using Bitfinex.Client.Websocket.Json;
 using Bitfinex.Client.Websocket.Messages;
 using Bitfinex.Client.Websocket.Requests;
 using Bitfinex.Client.Websocket.Responses;
+using Bitfinex.Client.Websocket.Responses.Books;
 using Bitfinex.Client.Websocket.Responses.Candles;
 using Bitfinex.Client.Websocket.Responses.Tickers;
+using Bitfinex.Client.Websocket.Responses.Trades;
 using Bitfinex.Client.Websocket.Utils;
 using Bitfinex.Client.Websocket.Validations;
 using Bitfinex.Client.Websocket.Websockets;
@@ -144,8 +146,14 @@ namespace Bitfinex.Client.Websocket.Client
                 case "ticker":
                     _channelIdToHandler[channelId] = data => OnTicker(data, response);
                     break;
+                case "trades":
+                    _channelIdToHandler[channelId] = data => OnTrades(data, response);
+                    break;
                 case "candles":
                     _channelIdToHandler[channelId] = data => OnCandles(data, response);
+                    break;
+                case "book":
+                    _channelIdToHandler[channelId] = data => OnBook(data, response);
                     break;
             }
         }
@@ -162,7 +170,53 @@ namespace Bitfinex.Client.Websocket.Client
 
             var ticker = data.ToObject<Ticker>();
             ticker.Pair = subscription.Pair;
+            ticker.ChanId = subscription.ChanId;
             Streams.Raise(ticker);
+        }
+
+        private void OnTrades(JToken token, SubscribedResponse subscription)
+        {
+            var firstPosition = token[1];
+            if (firstPosition.Type == JTokenType.Array)
+            {
+                // initial snapshot
+                OnTrades(firstPosition.ToObject<Trade[]>(), subscription);
+                return;
+            }
+
+            var tradeType = TradeType.Executed;
+            if (firstPosition.Type == JTokenType.String)
+            {
+                if((string)firstPosition == "tu")
+                    tradeType = TradeType.UpdateExecution;
+                else if((string)firstPosition == "hb")
+                    return; // heartbeat, ignore
+            }
+
+            var data = token[2];
+            if (data.Type != JTokenType.Array)
+            {
+                // bad format, ignore
+                return; 
+            }
+
+            var trade = data.ToObject<Trade>();
+            trade.Type = tradeType;
+            trade.Pair = subscription.Pair;
+            trade.ChanId = subscription.ChanId;
+            Streams.Raise(trade);
+        }
+
+        private void OnTrades(Trade[] trades, SubscribedResponse subscription)
+        {
+            var reversed = trades.Reverse().ToArray(); // newest last
+            foreach (var trade in reversed)
+            {
+                trade.Type = TradeType.Executed;
+                trade.Pair = subscription.Pair;
+                trade.ChanId = subscription.ChanId;
+                Streams.Raise(trade);
+            }
         }
 
         private void OnCandles(JToken token, SubscribedResponse subscription)
@@ -179,7 +233,41 @@ namespace Bitfinex.Client.Websocket.Client
 
             candles.TimeFrame = new BitfinexTimeFrame().GetFieldByStringValue(subscription.Key.Split(':')[1]);
             candles.Pair = subscription.Key.Split(':')[2].Remove(0, 1);
+            candles.ChanId = subscription.ChanId;
             Streams.Raise(candles);
+        }
+
+        private void OnBook(JToken token, SubscribedResponse subscription)
+        {
+            var data = token[1];
+
+            if (data.Type != JTokenType.Array)
+            {
+                return; // heartbeat, ignore
+            }
+
+            if(data.First.Type == JTokenType.Array)
+            {
+                // initial snapshot
+                OnBooks(data.ToObject<Book[]>(), subscription);
+                return;
+            }
+
+            var book = data.ToObject<Book>();
+            book.Pair = subscription.Pair;
+            book.ChanId = subscription.ChanId;
+            Streams.Raise(book);
+        }
+
+        private void OnBooks(Book[] books, SubscribedResponse subscription)
+        {
+            //var reversed = books.Reverse().ToArray(); // newest last
+            foreach (var book in books)
+            {
+                book.Pair = subscription.Pair;
+                book.ChanId = subscription.ChanId;
+                Streams.Raise(book);
+            }
         }
 
         private T Deserialize<T>(string msg)
