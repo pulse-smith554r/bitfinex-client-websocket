@@ -27,8 +27,8 @@ namespace Bitfinex.Client.Websocket.Requests.Converters
     {
         public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
         {
-            if (!(value is NewOrderRequest order))
-                throw new BitfinexBadInputException("Can't serialize order");
+            if (!(value is NewOrderRequest request))
+                throw new BitfinexBadInputException("Can't serialize new order request");
 
             
             writer.WriteStartArray();
@@ -38,58 +38,58 @@ namespace Bitfinex.Client.Websocket.Requests.Converters
 
             writer.WriteStartObject();
 
-            if (order.Gid.HasValue)
+            if (request.Gid.HasValue)
             {
                 writer.WritePropertyName("gid");
-                writer.WriteValue(order.Gid.Value);
+                writer.WriteValue(request.Gid.Value);
             }
 
             writer.WritePropertyName("cid");
-            writer.WriteValue(order.Cid);
+            writer.WriteValue(request.Cid);
 
             writer.WritePropertyName("type");
-            writer.WriteValue(OrderConverter.SerializeType(order.Type));
+            writer.WriteValue(OrderConverter.SerializeType(request.Type));
 
             writer.WritePropertyName("symbol");
-            writer.WriteValue(order.Symbol);
+            writer.WriteValue(request.Symbol);
 
             writer.WritePropertyName("amount");
-            writer.WriteValue(order.Amount.ToString(CultureInfo.InvariantCulture));
+            writer.WriteValue(request.Amount.ToString(CultureInfo.InvariantCulture));
 
-            if (order.Price.HasValue)
+            if (request.Price.HasValue)
             {
                 writer.WritePropertyName("price");
-                writer.WriteValue(order.Price.Value.ToString(CultureInfo.InvariantCulture));
+                writer.WriteValue(request.Price.Value.ToString(CultureInfo.InvariantCulture));
             }
 
-            if (order.PriceTrailing.HasValue)
+            if (request.PriceTrailing.HasValue)
             {
                 writer.WritePropertyName("price_trailing");
-                writer.WriteValue(order.PriceTrailing.Value.ToString(CultureInfo.InvariantCulture));
+                writer.WriteValue(request.PriceTrailing.Value.ToString(CultureInfo.InvariantCulture));
             }
 
-            if (order.PriceAuxLimit.HasValue)
+            if (request.PriceAuxLimit.HasValue)
             {
                 writer.WritePropertyName("price_aux_limit");
-                writer.WriteValue(order.PriceAuxLimit.Value.ToString(CultureInfo.InvariantCulture));
+                writer.WriteValue(request.PriceAuxLimit.Value.ToString(CultureInfo.InvariantCulture));
             }
 
-            if (order.PriceOcoStop.HasValue)
+            if (request.PriceOcoStop.HasValue)
             {
                 writer.WritePropertyName("price_oco_stop");
-                writer.WriteValue(order.PriceOcoStop.Value.ToString(CultureInfo.InvariantCulture));
+                writer.WriteValue(request.PriceOcoStop.Value.ToString(CultureInfo.InvariantCulture));
             }
 
-            if (order.Flags.HasValue)
+            if (request.Flags.HasValue)
             {
                 writer.WritePropertyName("flags");
-                writer.WriteValue((int)order.Flags);
+                writer.WriteValue((int)request.Flags);
             }
 
-            if (order.TimeInForce.HasValue)
+            if (request.TimeInForce.HasValue)
             {
                 writer.WritePropertyName("tif");
-                writer.WriteValue(order.TimeInForce.Value.ToString("u"));
+                writer.WriteValue(request.TimeInForce.Value.ToString("u"));
             }
 
             writer.WriteEndObject();
