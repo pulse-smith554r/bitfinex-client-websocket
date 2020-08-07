@@ -27,12 +27,28 @@ namespace Bitfinex.Client.Websocket.Responses.Books
 
         private Book JArrayToTradingTicker(JArray array)
         {
-            return new Book
+            if (array.Count == 3)
             {
-                Price = (double)array[0],
-                Count = (int)array[1],
-                Amount = (double)array[2],
-            };
+                return new Book
+                {
+                    Price = (double)array[0],
+                    Count = (int)array[1],
+                    Amount = (double)array[2],
+                };
+            }
+
+            if (array.Count > 3)
+            {
+                return new Book
+                {
+                    Rate = (double)array[0],
+                    Period = (double)array[1],
+                    Count = (int)array[2],
+                    Amount = (double)array[3],
+                };
+            }
+
+            return null;
         }
     }
 }

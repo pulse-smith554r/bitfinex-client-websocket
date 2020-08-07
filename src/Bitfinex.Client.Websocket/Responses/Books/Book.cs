@@ -17,7 +17,7 @@ namespace Bitfinex.Client.Websocket.Responses.Books
         public double Price { get; set; }
 
         /// <summary>
-        /// Number of orders at that price level
+        /// Number of orders at that price level (delete price level if count = 0)
         /// </summary>
         public int Count { get; set; }
 
@@ -44,6 +44,12 @@ namespace Bitfinex.Client.Websocket.Responses.Books
         [JsonIgnore]
         public string Pair { get; set; }
 
+        /// <summary>
+        /// Target symbol
+        /// </summary>
+        [JsonIgnore]
+        public string Symbol { get; set; }
+
 
         internal static void Handle(JToken token, SubscribedResponse subscription, ConfigurationState config, 
             Subject<Book> subject, Subject<Book[]> subjectSnapshot, Subject<ChecksumResponse> subjectChecksum)
@@ -52,19 +58,19 @@ namespace Bitfinex.Client.Websocket.Responses.Books
 
             if (config.IsChecksumEnabled)
             {
-                if (data.Type == JTokenType.String && data.Value<string>() == "cs")
+                if (data?.Type == JTokenType.String && data.Value<string>() == "cs")
                 {
                     ChecksumResponse.Handle(token, subscription, config, subjectChecksum);
                     return;
                 }
             }
             
-            if (data.Type != JTokenType.Array)
+            if (data?.Type != JTokenType.Array)
             {
                 return; // heartbeat, ignore
             }
 
-            if(data.First.Type == JTokenType.Array)
+            if(data.First?.Type == JTokenType.Array)
             {
                 // initial snapshot
                 Handle(token, data.ToObject<Book[]>(), subscription, config, subject, subjectSnapshot);
@@ -73,6 +79,7 @@ namespace Bitfinex.Client.Websocket.Responses.Books
 
             var book = data.ToObject<Book>();
             book.Pair = subscription.Pair;
+            book.Symbol = subscription.Symbol;
             book.ChanId = subscription.ChanId;
             SetGlobalData(book, config, token);
             subject.OnNext(book);
@@ -84,6 +91,7 @@ namespace Bitfinex.Client.Websocket.Responses.Books
             foreach (var book in books)
             {
                 book.Pair = subscription.Pair;
+                book.Symbol = subscription.Symbol;
                 book.ChanId = subscription.ChanId;
                 SetGlobalData(book, config, token);
 
